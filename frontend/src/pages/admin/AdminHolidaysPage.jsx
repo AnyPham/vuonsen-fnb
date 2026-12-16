@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { adminApi } from '@/api/endpoints';
+import { adminApi, pushApi } from '@/api/endpoints';
 import { formatDate } from '@/utils/format';
 import { Empty, ErrorBlock, Loading } from '@/components/common/StateBlock';
 
@@ -54,6 +54,7 @@ export default function AdminHolidaysPage() {
   const [editingId, setEditingId] = useState(null);
   const [form, setForm] = useState(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
+  const [ketQuaGui, setKetQuaGui] = useState(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -136,6 +137,22 @@ export default function AdminHolidaysPage() {
     }
   };
 
+  /* Gửi tay chứ không tự gửi lúc tạo dịp lễ, vì dịp lễ hay được tạo trước rồi còn sửa tên, sửa mức giảm. */
+  const guiThongBao = async (holiday) => {
+    if (!window.confirm(`Gửi thông báo ưu đãi "${holiday.name}" tới mọi máy đã đăng ký nhận tin?`)) return;
+    setKetQuaGui(null);
+    try {
+      const kq = await pushApi.guiKhuyenMai(holiday.id);
+      const phu = [
+        kq.thatBai > 0 ? `${kq.thatBai} máy gửi lỗi` : null,
+        kq.daDon > 0 ? `dọn ${kq.daDon} đăng ký đã hết hạn` : null,
+      ].filter(Boolean).join(', ');
+      setKetQuaGui(`Đã gửi thông báo "${holiday.name}" tới ${kq.daGui} máy${phu ? ` (${phu})` : ''}.`);
+    } catch (err) {
+      setError(errorText(err));
+    }
+  };
+
   const now = today();
 
   return (
@@ -154,6 +171,7 @@ export default function AdminHolidaysPage() {
         </p>
 
         {error && <ErrorBlock message={error} />}
+        {ketQuaGui && <div className="alert alert-success" data-test="holiday-push-result">{ketQuaGui}</div>}
 
         {editingId === null && (
           <button
@@ -297,6 +315,16 @@ export default function AdminHolidaysPage() {
                           >
                             Sửa
                           </button>
+                          {status !== 'Đã qua' && status !== 'Đã tắt' && (
+                            <button
+                              type="button"
+                              className="btn btn-sm btn-outline"
+                              onClick={() => guiThongBao(holiday)}
+                              data-test="holiday-push"
+                            >
+                              Gửi thông báo
+                            </button>
+                          )}
                           <button
                             type="button"
                             className="btn btn-sm btn-ghost"

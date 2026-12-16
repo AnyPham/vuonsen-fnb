@@ -259,7 +259,7 @@ public class PricingService {
     // Đổi 150000000 thành "150 triệu" cho dễ đọc trong câu thông báo
     private String readable(BigDecimal amount) {
         BigDecimal million = amount.divide(BigDecimal.valueOf(1_000_000), 1, ROUNDING);
-        return million.stripTrailingZeros().toPlainString() + " triệu";
+        return million.stripTrailingZeros().toPlainString().replace('.', ',') + " triệu";
     }
 
     /*

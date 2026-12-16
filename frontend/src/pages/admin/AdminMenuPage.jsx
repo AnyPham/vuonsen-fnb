@@ -15,6 +15,7 @@ const EMPTY_FORM = {
   bestSeller: false,
   available: true,
   sortOrder: 0,
+  vegetarian: false,
 };
 
 // Màn hình quản trị thực đơn: thêm món, sửa món, ngừng bán món
@@ -66,6 +67,7 @@ export default function AdminMenuPage() {
       bestSeller: dish.bestSeller,
       available: dish.available,
       sortOrder: dish.sortOrder ?? 0,
+      vegetarian: !!dish.vegetarian,
     });
     setEditingId(dish.id);
   };
@@ -93,6 +95,7 @@ export default function AdminMenuPage() {
         bestSeller: form.bestSeller,
         available: form.available,
         sortOrder: Number(form.sortOrder) || 0,
+        vegetarian: form.vegetarian,
       };
 
       if (editingId === 'new') {
@@ -113,6 +116,18 @@ export default function AdminMenuPage() {
     if (!window.confirm(`Ngừng bán món "${dish.name}"?`)) return;
     try {
       await adminApi.stopDish(dish.id);
+      await load();
+    } catch (err) {
+      setError(err.message);
+    }
+  };
+
+  /* Chỉ xóa hẳn được món chưa từng nằm trong đơn nào; máy chủ kiểm và báo lại nếu đã có đơn. */
+  const deleteForever = async (dish) => {
+    if (!window.confirm(`Xóa hẳn món "${dish.name}"? Món đã từng có trong đơn thì không xóa được, chỉ ngừng bán.`)) return;
+    setError(null);
+    try {
+      await adminApi.deleteDishForever(dish.id);
       await load();
     } catch (err) {
       setError(err.message);
@@ -239,6 +254,15 @@ export default function AdminMenuPage() {
               <label style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
                 <input
                   type="checkbox"
+                  checked={form.vegetarian}
+                  onChange={(e) => change('vegetarian', e.target.checked)}
+                  data-test="dish-vegetarian"
+                />
+                <span>Món chay</span>
+              </label>
+              <label style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                <input
+                  type="checkbox"
                   checked={form.available}
                   onChange={(e) => change('available', e.target.checked)}
                 />
@@ -268,6 +292,7 @@ export default function AdminMenuPage() {
                   <th>Tên món</th>
                   <th>Danh mục</th>
                   <th>Giá</th>
+                  <th>Món chay</th>
                   <th>Bán chạy</th>
                   <th>Trạng thái</th>
                   <th>Thao tác</th>
@@ -279,6 +304,7 @@ export default function AdminMenuPage() {
                     <td>{dish.name}</td>
                     <td>{dish.categoryName}</td>
                     <td>{dish.price ? formatCurrency(dish.price) : dish.priceNote || '—'}</td>
+                    <td>{dish.vegetarian ? 'Chay' : '—'}</td>
                     <td>{dish.bestSeller ? 'Có' : '—'}</td>
                     <td>{dish.available ? 'Đang bán' : 'Ngừng bán'}</td>
                     <td>
@@ -297,6 +323,16 @@ export default function AdminMenuPage() {
                             onClick={() => stopSelling(dish)}
                           >
                             Ngừng bán
+                          </button>
+                        )}
+                        {!dish.available && (
+                          <button
+                            type="button"
+                            className="btn btn-sm btn-ghost"
+                            onClick={() => deleteForever(dish)}
+                            data-test="dish-delete-forever"
+                          >
+                            Xóa hẳn
                           </button>
                         )}
                       </div>

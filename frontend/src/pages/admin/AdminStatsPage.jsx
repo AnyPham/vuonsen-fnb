@@ -30,7 +30,7 @@ const MAU_TRANG_THAI = {
 /** Rút gọn tiền về đơn vị triệu cho trục biểu đồ, vì số tiền Việt quá dài. */
 const trieu = (so) => {
   if (!so) return '0';
-  if (Math.abs(so) >= 1_000_000_000) return `${(so / 1_000_000_000).toFixed(1)} tỉ`;
+  if (Math.abs(so) >= 1_000_000_000) return `${(so / 1_000_000_000).toFixed(1).replace('.', ',')} tỉ`;
   return `${Math.round(so / 1_000_000)} tr`;
 };
 
@@ -149,13 +149,13 @@ export default function AdminStatsPage() {
                   test="kpi-doanh-thu"
                   nhan="Doanh thu ghi nhận"
                   giaTri={formatCurrency(duLieu.tongQuan.doanhThu)}
-                  phu={`${duLieu.tongQuan.soDonGhiNhan} đơn đã xác nhận hoặc hoàn thành`}
+                  phu={`${duLieu.tongQuan.soDonGhiNhan.toLocaleString('vi-VN')} đơn đã xác nhận hoặc hoàn thành`}
                 />
                 <OTongQuan
                   test="kpi-so-don"
                   nhan="Tổng số đơn"
-                  giaTri={duLieu.tongQuan.tongSoDon}
-                  phu={`Tỉ lệ hủy ${duLieu.tongQuan.tiLeHuy}%`}
+                  giaTri={duLieu.tongQuan.tongSoDon.toLocaleString('vi-VN')}
+                  phu={`Tỉ lệ hủy ${String(duLieu.tongQuan.tiLeHuy).replace('.', ',')}%`}
                 />
                 <OTongQuan
                   test="kpi-so-khach"
@@ -286,7 +286,7 @@ export default function AdminStatsPage() {
                     <YAxis type="category" dataKey="ten" width={130} fontSize={12} />
                     <Tooltip
                       formatter={(gt, ten, muc) =>
-                        `${gt}% — ${muc.payload.soBuoiDaDat}/${muc.payload.tongSoBuoi} buổi`}
+                        `${String(gt).replace('.', ',')}% — ${muc.payload.soBuoiDaDat}/${muc.payload.tongSoBuoi} buổi`}
                     />
                     <Bar dataKey="tiLe" name="Tỉ lệ lấp đầy" fill="#7d8c68" radius={[0, 4, 4, 0]} />
                   </BarChart>

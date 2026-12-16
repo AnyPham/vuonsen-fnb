@@ -236,11 +236,11 @@ public class AssistantService {
 
     private AnswerResponse traLoiQuyTrinh() {
         String s = """
-                Đặt tiệc qua ba bước trên website, không cần tài khoản:
+                Đặt tiệc qua ba bước trên website. Xem giá không cần tài khoản, riêng lúc gửi đơn thì cần đăng nhập:
 
                 1. Chọn loại sự kiện, ngày, buổi và số khách.
                 2. Chọn không gian và gói tiệc. Hệ thống gợi ý sẵn ba phương án phù hợp và hiện bảng tạm tính.
-                3. Điền thông tin liên hệ và gửi đơn.
+                3. Đăng nhập, điền thông tin liên hệ và gửi đơn.
 
                 Về thời gian báo trước: tiệc thường cần báo trước %d ngày, tiệc từ %d mâm trở lên cần %d ngày vì phải chuẩn bị nhân sự và nguyên liệu. Gửi đơn xong bạn nhận mã đơn để tra cứu, bên mình sẽ liên hệ xác nhận."""
                 .formatted(booking.minDaysAhead(), booking.largePartyTables(), booking.largePartyMinDays());

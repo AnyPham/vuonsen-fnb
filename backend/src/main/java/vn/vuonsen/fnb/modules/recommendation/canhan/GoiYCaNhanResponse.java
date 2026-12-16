@@ -21,13 +21,13 @@ public record GoiYCaNhanResponse(Phan<SanhGoiY> khongGian, Phan<MonGoiY> monAn) 
     public record Phan<T>(String kieu, CanCu canCu, List<T> items) {
     }
 
-    public record CanCu(int soTiec, int soSanhDaXem, int soMonDaGoi, boolean coSoThich) {
-        public static final CanCu TRONG = new CanCu(0, 0, 0, false);
+    public record CanCu(int soTiec, int soSanhDaXem, int soMonDaGoi, int soMonDaXem, boolean coSoThich) {
+        public static final CanCu TRONG = new CanCu(0, 0, 0, 0, false);
     }
 
     /*
      * Một lý do, dạng mã kèm giá trị để giao diện tự dịch sang tiếng Việt hoặc tiếng Anh.
-     * Ví dụ LOAI_TIEC / WEDDING, KHACH_GIONG / 12, HAY_GOI_CUNG / Gỏi củ hũ dừa.
+     * Ví dụ LOAI_TIEC / WEDDING, KHACH_GIONG / 12, CUNG_LOAI / Lẩu.
      */
     public record LyDo(String ma, String giaTri, String giaTriEn) {
         public static LyDo of(String ma, Object giaTri) {

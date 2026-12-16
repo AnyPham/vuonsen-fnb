@@ -15,6 +15,13 @@ import vn.vuonsen.fnb.modules.booking.BookingStatus;
 import vn.vuonsen.fnb.modules.booking.EventType;
 import vn.vuonsen.fnb.modules.booking.TimeSlot;
 import vn.vuonsen.fnb.modules.booking.dto.BookingRequest;
+import vn.vuonsen.fnb.modules.dishorder.DishOrder;
+import vn.vuonsen.fnb.modules.dishorder.DishOrderItem;
+import vn.vuonsen.fnb.modules.dishorder.DishOrderRepository;
+import vn.vuonsen.fnb.modules.dishorder.DishOrderStatus;
+import vn.vuonsen.fnb.modules.dishorder.FulfillmentType;
+import vn.vuonsen.fnb.modules.menu.Dish;
+import vn.vuonsen.fnb.modules.menu.DishRepository;
 import vn.vuonsen.fnb.modules.partypackage.PartyPackageRepository;
 import vn.vuonsen.fnb.modules.recommendation.canhan.GoiYCaNhanResponse.LyDo;
 import vn.vuonsen.fnb.modules.recommendation.canhan.GoiYCaNhanResponse.SanhGoiY;
@@ -23,7 +30,9 @@ import vn.vuonsen.fnb.modules.user.Role;
 import vn.vuonsen.fnb.modules.user.User;
 import vn.vuonsen.fnb.modules.user.UserRepository;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -31,6 +40,7 @@ import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.within;
 
 /*
  * Kiểm gợi ý thông minh trên dữ liệu mẫu thật (H2 dựng bằng đúng các migration của website).
@@ -63,7 +73,13 @@ class GoiYCaNhanServiceTest {
     @Autowired
     private GhiNhanHanhViService ghiNhanHanhVi;
 
+    @Autowired
+    private DishRepository dishRepository;
+    @Autowired
+    private DishOrderRepository dishOrderRepository;
+
     private final List<Long> donDaTao = new ArrayList<>();
+    private final List<Long> donMonDaTao = new ArrayList<>();
 
     @BeforeEach
     void lamMoi() {
@@ -78,6 +94,7 @@ class GoiYCaNhanServiceTest {
             don.setGiuChoDen(null);
             bookingRepository.save(don);
         }
+        dishOrderRepository.deleteAllById(donMonDaTao);
         goiYService.lamMoi();
     }
 
@@ -247,7 +264,96 @@ class GoiYCaNhanServiceTest {
         assertThat(kq.monAn().items()).allMatch(m -> !m.lyDo().isEmpty());
     }
 
+    @Test
+    @DisplayName("Đơn đặt món đang chờ xác nhận chỉ tính nửa trọng số, xác nhận rồi mới tính đủ")
+    void donMonChoTinhNua() {
+        Long khach = taoKhach();
+        Dish mon = monDangBan(false);
+        Long don = datMon(khach, DishOrderStatus.PENDING, mon);
+
+        var hs = goiYService.hoSoMon(khach, null, goiYService.duLieuChung());
+        assertThat(hs.daGoi().get(mon.getId())).isEqualTo(0.5);
+
+        DishOrder o = dishOrderRepository.findById(don).orElseThrow();
+        o.setStatus(DishOrderStatus.CONFIRMED);
+        dishOrderRepository.save(o);
+        hs = goiYService.hoSoMon(khach, null, goiYService.duLieuChung());
+        assertThat(hs.daGoi().get(mon.getId())).isEqualTo(1.0);
+    }
+
+    @Test
+    @DisplayName("Xem một món hai lần là có hồ sơ khẩu vị: món đó khớp hồ sơ nhất về nội dung")
+    void xemMonHaiLanThanhHoSo() {
+        Long khach = taoKhach();
+        Dish mon = monDangBan(false);
+        ghiNhanHanhVi.ghiLuotXem(khach, LuotXem.LoaiDoiTuong.MON_AN, mon.getId());
+        ghiNhanHanhVi.ghiLuotXem(khach, LuotXem.LoaiDoiTuong.MON_AN, mon.getId());
+
+        GoiYCaNhanResponse kq = goiYService.goiY(khach);
+
+        assertThat(kq.monAn().kieu()).isEqualTo(GoiYCaNhanResponse.CA_NHAN);
+        assertThat(kq.monAn().canCu().soMonDaXem()).isEqualTo(1);
+        BoGoiYMon.KetQua cuaMon = goiYService.xepHangMon(khach).stream()
+                .filter(k -> k.monId().equals(mon.getId())).findFirst().orElseThrow();
+        assertThat(cuaMon.diemNoiDung()).isCloseTo(1.0, within(1e-9));
+        kq.monAn().items().stream().filter(m -> m.id().equals(mon.getId())).findFirst()
+                .ifPresent(m -> assertThat(m.lyDo()).contains(LyDo.of("DA_XEM_MON", 2L)));
+        // Chỉ xem món, chưa đặt tiệc, nên phần sảnh vẫn là nổi bật
+        assertThat(kq.khongGian().kieu()).isEqualTo(GoiYCaNhanResponse.NOI_BAT);
+    }
+
+    @Test
+    @DisplayName("Xem một món một lần chưa tính là quan tâm, phần món vẫn là nổi bật")
+    void xemMonMotLanChuaTinh() {
+        Long khach = taoKhach();
+        ghiNhanHanhVi.ghiLuotXem(khach, LuotXem.LoaiDoiTuong.MON_AN, monDangBan(false).getId());
+
+        assertThat(goiYService.goiY(khach).monAn().kieu()).isEqualTo(GoiYCaNhanResponse.NOI_BAT);
+    }
+
+    @Test
+    @DisplayName("Đã gọi món mặn nhưng khai ăn chay: chỉ gợi ý món chay")
+    void khaiAnChayChiGoiYMonChay() {
+        Long khach = taoKhach();
+        datMon(khach, DishOrderStatus.CONFIRMED, monDangBan(false));
+        khaiSoThich(khach, Set.of(), null, null, null, true);
+
+        GoiYCaNhanResponse kq = goiYService.goiY(khach);
+
+        assertThat(kq.monAn().kieu()).isEqualTo(GoiYCaNhanResponse.CA_NHAN);
+        assertThat(kq.monAn().items()).isNotEmpty().allMatch(GoiYCaNhanResponse.MonGoiY::vegetarian);
+    }
+
     // ---------------------------------------------------------------- tiện ích
+
+    private Dish monDangBan(boolean chay) {
+        return dishRepository.findAll().stream()
+                .filter(d -> d.isAvailable() && d.isVegetarian() == chay && d.getPrice() != null)
+                .findFirst().orElseThrow();
+    }
+
+    /* Lưu thẳng một đơn đặt món một dòng, chỉ đủ các trường để gợi ý đọc được. */
+    private Long datMon(Long khach, DishOrderStatus trangThai, Dish mon) {
+        DishOrder o = DishOrder.builder()
+                .code("DM-GOIY-" + System.nanoTime())
+                .fulfillmentType(FulfillmentType.DINE_IN)
+                .customerName("Khách thử gợi ý")
+                .customerPhone("0901234567")
+                .serveAt(LocalDateTime.now().plusDays(3))
+                .subtotal(mon.getPrice())
+                .discountAmount(BigDecimal.ZERO)
+                .deliveryFee(BigDecimal.ZERO)
+                .vatAmount(BigDecimal.ZERO)
+                .total(mon.getPrice())
+                .status(trangThai)
+                .user(userRepository.findById(khach).orElseThrow())
+                .build();
+        o.themMon(DishOrderItem.builder().order(o).dish(mon).dishName(mon.getName())
+                .unitPrice(mon.getPrice()).quantity(1).lineTotal(mon.getPrice()).build());
+        Long id = dishOrderRepository.save(o).getId();
+        donMonDaTao.add(id);
+        return id;
+    }
 
     private Long taoKhach() {
         String email = "goiy." + System.nanoTime() + DEM.incrementAndGet() + "@example.com";

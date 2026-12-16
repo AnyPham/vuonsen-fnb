@@ -128,6 +128,7 @@ export const adminApi = {
   createDish: (body) => axiosClient.post('/api/v1/admin/dishes', body),
   updateDish: (id, body) => axiosClient.put(`/api/v1/admin/dishes/${id}`, body),
   stopDish: (id) => axiosClient.delete(`/api/v1/admin/dishes/${id}`),
+  deleteDishForever: (id) => axiosClient.delete(`/api/v1/admin/dishes/${id}/vinh-vien`),
 
   // Quản trị không gian
   spaces: () => axiosClient.get('/api/v1/admin/spaces'),

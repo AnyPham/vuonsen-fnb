@@ -72,13 +72,17 @@ class KiemThuDatTiec extends KiemThuCoSo {
      * chạy lại bao nhiêu lần cũng được.
      *
      * Việc khách chưa đăng nhập bị chặn được kiểm riêng ở luồng phân quyền, không kiểm ở đây.
+     *
+     * Ngày tiệc lấy từ ngayChuaDung như mọi kịch bản có tạo đơn. Ngày cố định "sau 30 ngày"
+     * trượt khi Sảnh Sen Vàng đã có đơn xác nhận đúng buổi tối hôm đó, hoặc khi chạy lại trong
+     * vòng 15 phút vì đơn của lần trước còn hạn giữ chỗ (gặp ngày 14/12/2026).
      */
     @Test
     @DisplayName("TC-BOOK-01 Đi trọn ba bước và gửi đơn, đơn ở trạng thái chờ xác nhận")
     void tcBook01_diTronBaBuoc() {
         LuongDangNhap.khachMoiDaDangNhap(driver());
 
-        TrangDatTiec trang = denBuoc2(200, sau(30)).chonKhongGian(SEN_VANG).chonGoi(GOI_SEN_VANG).tiepTuc();
+        TrangDatTiec trang = denBuoc2(200, GoiApi.ngayChuaDung()).chonKhongGian(SEN_VANG).chonGoi(GOI_SEN_VANG).tiepTuc();
         trang.dangOBuoc3();
 
         String maDon = trang.dienLienHe("Khách Kiểm Thử", "0901234567", "kiemthu@vuonsen.vn")

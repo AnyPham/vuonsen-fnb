@@ -7,6 +7,7 @@ import vn.vuonsen.fnb.config.props.GoiYCaNhanProperties;
 import vn.vuonsen.fnb.modules.assistant.hanhvi.LuotXem;
 import vn.vuonsen.fnb.modules.booking.BookingStatus;
 import vn.vuonsen.fnb.modules.booking.EventType;
+import vn.vuonsen.fnb.modules.dishorder.DishOrderStatus;
 import vn.vuonsen.fnb.modules.menu.Dish;
 import vn.vuonsen.fnb.modules.recommendation.SpaceEventType;
 import vn.vuonsen.fnb.modules.recommendation.SpaceEventTypeRepository;
@@ -36,15 +37,17 @@ import java.util.Set;
  * Hai nhánh, theo đúng yêu cầu của cô hướng dẫn:
  *
  *   Khách chưa có thông tin (chưa đăng nhập, hoặc đã đăng nhập nhưng chưa đặt gì, chưa xem
- *   sảnh nào nhiều lần, chưa khai sở thích): hiện những sảnh và món được đặt nhiều nhất.
- *   Đây là cách xử lý "khởi đầu lạnh" phổ biến nhất (Schein và cộng sự, 2002): chưa biết gì
- *   về người này thì đưa thứ đông người chọn nhất.
+ *   sảnh hay món nào nhiều lần, chưa khai sở thích): hiện những sảnh và món được đặt nhiều
+ *   nhất. Đây là cách xử lý "khởi đầu lạnh" phổ biến nhất (Schein và cộng sự, 2002): chưa biết
+ *   gì về người này thì đưa thứ đông người chọn nhất.
  *
  *   Khách đã có thông tin: dựng hồ sơ từ lịch sử đặt, lượt xem và sở thích tự khai, rồi xếp
- *   hạng sảnh bằng BoGoiYKhongGian và món bằng BoGoiYMon.
+ *   hạng sảnh bằng BoGoiYKhongGian và món bằng BoGoiYMon. Sảnh và món đi cùng một cách: lọc
+ *   theo nội dung trộn với lọc cộng tác theo người dùng (so khách với khách).
  *
  * Bản đồ để trình bày, theo câu hỏi của hội đồng:
- *   Hồ sơ người dùng dựng ở đâu        hoSoSanh() và hoSoMon() bên dưới, DacTrungKhongGian.HoSo
+ *   Hồ sơ người dùng dựng ở đâu        hoSoSanh() và hoSoMon() bên dưới, DacTrungKhongGian.HoSo,
+ *                                      DacTrungMon.HoSo
  *   Độ tương đồng tính ở đâu           DoTuongDong
  *   So khớp với lịch sử ở đâu          BoGoiYKhongGian.xepHang, BoGoiYMon.xepHang
  *   Khách mới xử lý ở đâu              sanhNoiBat() và monNoiBat()
@@ -73,7 +76,7 @@ public class GoiYCaNhanService {
             Map<Long, Long> phoBienSanh,
             Map<Long, DacTrungMon.Mon> mon,
             Map<Long, double[]> vectorMon,
-            Map<Long, Set<Long>> khachTheoMon,
+            List<BoGoiYKhongGian.NguoiKhac> nguoiKhacMon,
             Map<Long, Long> phoBienMon,
             long taoLuc
     ) {
@@ -84,7 +87,12 @@ public class GoiYCaNhanService {
                            Map<Long, Long> luotXem, int soTiec, boolean coSoThich) {
     }
 
-    public record HoSoMon(DacTrungMon.HoSo hoSo, Map<Long, Long> daGoi, boolean coSoThich) {
+    /*
+     * Hồ sơ khẩu vị của một khách. daGoi là trọng số mỗi món đã gọi (đơn đang chờ tính nhẹ hơn);
+     * anChay là khách tự khai ăn chay, khi đó chỉ gợi ý món chay.
+     */
+    public record HoSoMon(DacTrungMon.HoSo hoSo, Map<Long, Double> daGoi, Map<Long, Long> luotXem,
+                          boolean coSoThich, boolean anChay) {
     }
 
     @Transactional(readOnly = true)
@@ -101,7 +109,7 @@ public class GoiYCaNhanService {
         HoSoMon hsMon = userId == null ? null : hoSoMon(userId, soThich, chung);
         Phan<MonGoiY> phanMon = hsMon == null || hsMon.hoSo().rong()
                 ? monNoiBat(chung)
-                : monCaNhan(hsMon, chung);
+                : monCaNhan(userId, hsMon, chung);
 
         return new GoiYCaNhanResponse(phanSanh, phanMon);
     }
@@ -116,7 +124,20 @@ public class GoiYCaNhanService {
             return List.of();
         }
         return BoGoiYKhongGian.xepHang(hs.hoSo().vector(props.trongSoNhomSanh()), hs.daDat().keySet(),
-                chung.vectorSanh(), nguoiKhacTru(chung, userId), props.cauHinhSanh(), chung.phoBienSanh());
+                chung.vectorSanh(), nguoiKhacTru(chung.nguoiKhac(), userId), props.cauHinhSanh(), chung.phoBienSanh());
+    }
+
+    @Transactional(readOnly = true)
+    public List<BoGoiYMon.KetQua> xepHangMon(Long userId) {
+        DuLieuChung chung = duLieuChung();
+        SoThichGoiY soThich = soThichRepository.findByUserId(userId).map(SoThichKhach::choGoiY).orElse(null);
+        HoSoMon hs = hoSoMon(userId, soThich, chung);
+        if (hs.hoSo().rong()) {
+            return List.of();
+        }
+        return BoGoiYMon.xepHang(hs.hoSo().vector(props.trongSoNhomMon()), hs.daGoi().keySet(),
+                monUngVien(hs, chung), nguoiKhacTru(chung.nguoiKhacMon(), userId), props.cauHinhMon(),
+                chung.phoBienMon());
     }
 
     // ---------------------------------------------------------------- hồ sơ của khách đang xem
@@ -152,25 +173,54 @@ public class GoiYCaNhanService {
         return new HoSoSanh(hoSo, daDat, luotXem, soTiec, coSoThich);
     }
 
-    /* Hồ sơ khẩu vị: các món đã gọi (trọng số là số đơn có món đó) và sở thích tự khai. */
+    /*
+     * Hồ sơ khẩu vị: cộng dồn món đã gọi, món đã xem nhiều lần và sở thích tự khai, cùng cách
+     * với hồ sơ sảnh. Trọng số một món là tổng trọng số các đơn có món đó; đơn đang chờ xác
+     * nhận chỉ tính một nửa.
+     */
     public HoSoMon hoSoMon(Long userId, SoThichGoiY soThich, DuLieuChung chung) {
-        Map<Long, Long> daGoi = new HashMap<>();
-        for (List<Object[]> nguon : List.of(goiYRepository.monDaGoiTrongDonMonCua(userId),
-                goiYRepository.monDaGoiTrongDonTiecCua(userId))) {
-            for (Object[] d : nguon) {
-                daGoi.merge((Long) d[1], ((Number) d[2]).longValue(), Long::sum);
+        Map<Long, Double> daGoi = monDaGoi(List.of(goiYRepository.monDaGoiTrongDonMonCua(userId),
+                goiYRepository.monDaGoiTrongDonTiecCua(userId))).getOrDefault(userId, Map.of());
+
+        DacTrungMon.HoSo hoSo = new DacTrungMon.HoSo();
+        daGoi.forEach((monId, trongSo) -> hoSo.themMon(chung.mon().get(monId), trongSo));
+
+        Map<Long, Long> luotXem = new HashMap<>();
+        LocalDateTime tuLuc = LocalDateTime.now().minusDays(props.soNgayLuotXem());
+        for (Object[] d : goiYRepository.luotXemCua(userId, LuotXem.LoaiDoiTuong.MON_AN, tuLuc)) {
+            Long monId = ((Number) d[0]).longValue();
+            long lan = ((Number) d[1]).longValue();
+            if (lan >= props.soLanXemToiThieu() && chung.mon().containsKey(monId)) {
+                hoSo.themLuotXem(chung.mon().get(monId), props.trongSoLuotXem());
+                luotXem.put(monId, lan);
             }
         }
 
-        DacTrungMon.HoSo hoSo = new DacTrungMon.HoSo();
-        daGoi.forEach((monId, soDon) -> hoSo.themMon(chung.mon().get(monId), soDon));
         hoSo.themSoThich(soThich, props.trongSoSoThich());
         boolean coSoThich = soThich != null && (soThich.anChay() || soThich.tamGia() != null);
-        return new HoSoMon(hoSo, daGoi, coSoThich);
+        boolean anChay = soThich != null && soThich.anChay();
+        return new HoSoMon(hoSo, daGoi, luotXem, coSoThich, anChay);
     }
 
-    private double trongSoDon(BookingStatus trangThai) {
-        return trangThai == BookingStatus.PENDING ? props.trongSoDonCho() : 1.0;
+    /*
+     * Gộp các dòng (khách, món, trạng thái đơn, số đơn) thành trọng số từng món của từng khách.
+     * Một món có trong ba đơn đã xác nhận và một đơn đang chờ thì nặng 3 + 0,5 = 3,5.
+     */
+    private Map<Long, Map<Long, Double>> monDaGoi(List<List<Object[]>> cacNguon) {
+        Map<Long, Map<Long, Double>> kq = new HashMap<>();
+        for (List<Object[]> nguon : cacNguon) {
+            for (Object[] d : nguon) {
+                double trongSo = trongSoDon(d[2]) * ((Number) d[3]).longValue();
+                kq.computeIfAbsent((Long) d[0], k -> new HashMap<>()).merge((Long) d[1], trongSo, Double::sum);
+            }
+        }
+        return kq;
+    }
+
+    /* Đơn đặt tiệc hay đơn đặt món đang chờ xác nhận chỉ tính một phần, vì khách có thể chưa chốt. */
+    private double trongSoDon(Object trangThai) {
+        return trangThai == BookingStatus.PENDING || trangThai == DishOrderStatus.PENDING
+                ? props.trongSoDonCho() : 1.0;
     }
 
     // ---------------------------------------------------------------- khách đã có thông tin
@@ -178,7 +228,7 @@ public class GoiYCaNhanService {
     private Phan<SanhGoiY> sanhCaNhan(Long userId, HoSoSanh hs, DuLieuChung chung) {
         double[] vector = hs.hoSo().vector(props.trongSoNhomSanh());
         List<BoGoiYKhongGian.KetQua> xepHang = BoGoiYKhongGian.xepHang(vector, hs.daDat().keySet(),
-                chung.vectorSanh(), nguoiKhacTru(chung, userId), props.cauHinhSanh(), chung.phoBienSanh());
+                chung.vectorSanh(), nguoiKhacTru(chung.nguoiKhac(), userId), props.cauHinhSanh(), chung.phoBienSanh());
 
         List<SanhGoiY> items = new ArrayList<>();
         for (BoGoiYKhongGian.KetQua kq : xepHang.subList(0, Math.min(props.soSanh(), xepHang.size()))) {
@@ -186,7 +236,7 @@ public class GoiYCaNhanService {
             items.add(sanhGoiY(s, hs.daDat().getOrDefault(s.id(), 0),
                     lyDoSanh(s, kq, hs, vector, chung)));
         }
-        CanCu canCu = new CanCu(hs.soTiec(), hs.luotXem().size(), 0, hs.coSoThich());
+        CanCu canCu = new CanCu(hs.soTiec(), hs.luotXem().size(), 0, 0, hs.coSoThich());
         return new Phan<>(GoiYCaNhanResponse.CA_NHAN, canCu, items);
     }
 
@@ -251,34 +301,84 @@ public class GoiYCaNhanService {
         return ds.size() > 3 ? ds.subList(0, 3) : ds;
     }
 
-    private Phan<MonGoiY> monCaNhan(HoSoMon hs, DuLieuChung chung) {
+    private Phan<MonGoiY> monCaNhan(Long userId, HoSoMon hs, DuLieuChung chung) {
         double[] vector = hs.hoSo().vector(props.trongSoNhomMon());
-        List<BoGoiYMon.KetQua> xepHang = BoGoiYMon.xepHang(vector, hs.daGoi().keySet(), chung.vectorMon(),
-                chung.khachTheoMon(), props.alphaMon(), chung.phoBienMon());
+        List<BoGoiYMon.KetQua> xepHang = BoGoiYMon.xepHang(vector, hs.daGoi().keySet(), monUngVien(hs, chung),
+                nguoiKhacTru(chung.nguoiKhacMon(), userId), props.cauHinhMon(), chung.phoBienMon());
 
         List<MonGoiY> items = new ArrayList<>();
         for (BoGoiYMon.KetQua kq : xepHang.subList(0, Math.min(props.soMon(), xepHang.size()))) {
             DacTrungMon.Mon m = chung.mon().get(kq.monId());
-            items.add(monGoiY(m, lyDoMon(m, kq, hs.hoSo(), chung)));
+            items.add(monGoiY(m, lyDoMon(m, kq, hs, vector, chung)));
         }
-        CanCu canCu = new CanCu(0, 0, hs.daGoi().size(), hs.coSoThich());
+        CanCu canCu = new CanCu(0, 0, hs.daGoi().size(), hs.luotXem().size(), hs.coSoThich());
         return new Phan<>(GoiYCaNhanResponse.CA_NHAN, canCu, items);
     }
 
-    private List<LyDo> lyDoMon(DacTrungMon.Mon m, BoGoiYMon.KetQua kq, DacTrungMon.HoSo hoSo, DuLieuChung chung) {
+    /*
+     * Món được đưa vào xếp hạng. Khách tự khai ăn chay thì chỉ xét món chay: lọc cộng tác bầu
+     * theo những gì khách giống mình đã gọi, mà những khách đó vẫn có thể gọi món mặn.
+     */
+    private static Map<Long, double[]> monUngVien(HoSoMon hs, DuLieuChung chung) {
+        if (!hs.anChay()) {
+            return chung.vectorMon();
+        }
+        Map<Long, double[]> chay = new LinkedHashMap<>();
+        chung.vectorMon().forEach((id, v) -> {
+            if (chung.mon().get(id).chay()) {
+                chay.put(id, v);
+            }
+        });
+        return chay;
+    }
+
+    /*
+     * Lý do cho một món, cùng cách với lý do cho sảnh: món đã xem đứng trước, rồi tới nhóm thuộc
+     * tính đóng góp nhiều vào điểm nội dung, cuối cùng là số khách có khẩu vị giống đã gọi món
+     * này. Lý do về danh mục, món chay, tầm giá chỉ lấy từ món đã gọi và sở thích đã khai.
+     */
+    private List<LyDo> lyDoMon(DacTrungMon.Mon m, BoGoiYMon.KetQua kq, HoSoMon hs, double[] vector,
+                               DuLieuChung chung) {
+        DacTrungMon.HoSo hoSo = hs.hoSo();
+        double[] vMon = chung.vectorMon().get(m.id());
+        double[] trongSo = props.trongSoNhomMon();
+        List<KhungVector.Nhom> cacNhom = DacTrungMon.KHUNG.cacNhom();
+
+        List<Integer> thuTu = new ArrayList<>(List.of(0, 1, 2));
+        thuTu.sort(Comparator.comparingDouble((Integer i) ->
+                trongSo[i] * DacTrungMon.KHUNG.cosineNhom(vector, vMon, cacNhom.get(i))).reversed());
+
+        Long xem = hs.luotXem().get(m.id());
+        boolean coCongTac = kq.soLangGiengDaGoi() > 0;
+        int choNoiDung = Math.max(1, 3 - (xem == null ? 0 : 1) - (coCongTac ? 1 : 0));
+
         List<LyDo> ds = new ArrayList<>();
-        DacTrungMon.Mon giong = kq.monGiongNhat() == null ? null : chung.mon().get(kq.monGiongNhat());
-        if (giong != null) {
-            ds.add(new LyDo("HAY_GOI_CUNG", giong.ten(), giong.tenEn() == null ? giong.ten() : giong.tenEn()));
+        if (xem != null) {
+            ds.add(LyDo.of("DA_XEM_MON", xem));
         }
-        if (m.maDanhMuc() != null && m.maDanhMuc().equals(hoSo.danhMucChinh())) {
-            ds.add(new LyDo("CUNG_LOAI", m.tenDanhMuc(), m.tenDanhMucEn() == null ? m.tenDanhMuc() : m.tenDanhMucEn()));
+        int soNoiDung = 0;
+        for (int i : thuTu) {
+            if (soNoiDung >= Math.min(2, choNoiDung)) {
+                break;
+            }
+            int truoc = ds.size();
+            KhungVector.Nhom n = cacNhom.get(i);
+            if (n == DacTrungMon.DANH_MUC) {
+                if (m.maDanhMuc() != null && m.maDanhMuc().equals(hoSo.danhMucChinh())) {
+                    ds.add(new LyDo("CUNG_LOAI", m.tenDanhMuc(),
+                            m.tenDanhMucEn() == null ? m.tenDanhMuc() : m.tenDanhMucEn()));
+                }
+            } else if (n == DacTrungMon.CHAY) {
+                if (m.chay() && hoSo.thichChay()) {
+                    ds.add(LyDo.of("MON_CHAY", null));
+                }
+            } else if (m.tamGia() != null && m.tamGia() == hoSo.tamGiaChinh()) {
+                ds.add(LyDo.of("TAM_GIA", m.tamGia().name()));
+            }
+            soNoiDung += ds.size() - truoc;
         }
-        if (m.chay() && hoSo.thichChay()) {
-            ds.add(LyDo.of("MON_CHAY", null));
-        }
-        if (m.tamGia() != null && m.tamGia() == hoSo.tamGiaChinh() && ds.size() < 3) {
-            ds.add(LyDo.of("TAM_GIA", m.tamGia().name()));
+        if (coCongTac) {
+            ds.add(LyDo.of("KHACH_GIONG_MON", kq.soLangGiengDaGoi()));
         }
         return ds.size() > 3 ? ds.subList(0, 3) : ds;
     }
@@ -355,7 +455,7 @@ public class GoiYCaNhanService {
             Long userId = (Long) d[0];
             Long sanhId = (Long) d[1];
             hoSo.computeIfAbsent(userId, k -> new DacTrungKhongGian.HoSo())
-                    .themTiec((EventType) d[2], (Integer) d[3], sanh.get(sanhId), trongSoDon((BookingStatus) d[4]));
+                    .themTiec((EventType) d[2], (Integer) d[3], sanh.get(sanhId), trongSoDon(d[4]));
             daDat.computeIfAbsent(userId, k -> new HashSet<>()).add(sanhId);
         }
         List<BoGoiYKhongGian.NguoiKhac> nguoiKhac = new ArrayList<>();
@@ -371,13 +471,16 @@ public class GoiYCaNhanService {
         Map<Long, double[]> vectorMon = new LinkedHashMap<>();
         mon.forEach((id, m) -> vectorMon.put(id, DacTrungMon.vector(m, props.trongSoNhomMon())));
 
-        Map<Long, Set<Long>> khachTheoMon = new HashMap<>();
-        for (List<Object[]> nguon : List.of(goiYRepository.monDaGoiTrongDonMon(),
-                goiYRepository.monDaGoiTrongDonTiec())) {
-            for (Object[] d : nguon) {
-                khachTheoMon.computeIfAbsent((Long) d[1], k -> new HashSet<>()).add((Long) d[0]);
-            }
-        }
+        // Hồ sơ khẩu vị của mọi khách đã từng gọi món, cũng dựng bằng đúng cách của khách đang xem
+        List<BoGoiYKhongGian.NguoiKhac> nguoiKhacMon = new ArrayList<>();
+        monDaGoi(List.of(goiYRepository.monDaGoiTrongDonMon(), goiYRepository.monDaGoiTrongDonTiec()))
+                .forEach((userId, daGoi) -> {
+                    DacTrungMon.HoSo hs = new DacTrungMon.HoSo();
+                    daGoi.forEach((monId, trongSo) -> hs.themMon(mon.get(monId), trongSo));
+                    hs.themSoThich(soThich.get(userId), props.trongSoSoThich());
+                    nguoiKhacMon.add(new BoGoiYKhongGian.NguoiKhac(userId, hs.vector(props.trongSoNhomMon()),
+                            daGoi.keySet()));
+                });
 
         Map<Long, Long> phoBienMon = demTheoKhoang(tu -> {
             List<Object[]> gop = new ArrayList<>(goiYRepository.soDonTheoMonTrongDonMon(tu));
@@ -385,7 +488,7 @@ public class GoiYCaNhanService {
             return gop;
         });
 
-        return new DuLieuChung(sanh, vectorSanh, nguoiKhac, phoBienSanh, mon, vectorMon, khachTheoMon,
+        return new DuLieuChung(sanh, vectorSanh, nguoiKhac, phoBienSanh, mon, vectorMon, nguoiKhacMon,
                 phoBienMon, System.currentTimeMillis());
     }
 
@@ -456,8 +559,8 @@ public class GoiYCaNhanService {
         return kq;
     }
 
-    private static List<BoGoiYKhongGian.NguoiKhac> nguoiKhacTru(DuLieuChung chung, Long userId) {
-        return chung.nguoiKhac().stream().filter(v -> !v.userId().equals(userId)).toList();
+    private static List<BoGoiYKhongGian.NguoiKhac> nguoiKhacTru(List<BoGoiYKhongGian.NguoiKhac> ds, Long userId) {
+        return ds.stream().filter(v -> !v.userId().equals(userId)).toList();
     }
 
     private static SanhGoiY sanhGoiY(DacTrungKhongGian.Sanh s, int daDat, List<LyDo> lyDo) {

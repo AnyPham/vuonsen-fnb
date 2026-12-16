@@ -55,42 +55,43 @@ public interface GoiYCaNhanRepository extends Repository<Booking, Long> {
                              @Param("tuLuc") LocalDateTime tuLuc);
 
     /*
-     * Món mọi khách đã gọi, kèm số đơn có món đó. Hai nguồn: đơn đặt món lẻ và thực đơn tự
-     * chọn của tiệc sảnh nhỏ; bên gọi cộng dồn hai nguồn.
+     * Món mọi khách đã gọi: khách, món, trạng thái đơn và số đơn có món đó. Hai nguồn: đơn đặt
+     * món lẻ và thực đơn tự chọn của tiệc sảnh nhỏ; bên gọi cộng dồn hai nguồn. Có trạng thái để
+     * đơn đang chờ xác nhận được tính nhẹ hơn, giống đơn đặt tiệc.
      */
     @Query("""
-            SELECT o.user.id, i.dish.id, COUNT(DISTINCT o.id)
+            SELECT o.user.id, i.dish.id, o.status, COUNT(DISTINCT o.id)
             FROM DishOrderItem i JOIN i.order o
             WHERE o.user IS NOT NULL AND i.dish IS NOT NULL
               AND o.status <> vn.vuonsen.fnb.modules.dishorder.DishOrderStatus.CANCELLED
-            GROUP BY o.user.id, i.dish.id
+            GROUP BY o.user.id, i.dish.id, o.status
             """)
     List<Object[]> monDaGoiTrongDonMon();
 
     @Query("""
-            SELECT b.user.id, d.dish.id, COUNT(DISTINCT b.id)
+            SELECT b.user.id, d.dish.id, b.status, COUNT(DISTINCT b.id)
             FROM BookingDish d JOIN d.booking b
             WHERE b.user IS NOT NULL
               AND b.status <> vn.vuonsen.fnb.modules.booking.BookingStatus.CANCELLED
-            GROUP BY b.user.id, d.dish.id
+            GROUP BY b.user.id, d.dish.id, b.status
             """)
     List<Object[]> monDaGoiTrongDonTiec();
 
     @Query("""
-            SELECT o.user.id, i.dish.id, COUNT(DISTINCT o.id)
+            SELECT o.user.id, i.dish.id, o.status, COUNT(DISTINCT o.id)
             FROM DishOrderItem i JOIN i.order o
             WHERE o.user.id = :userId AND i.dish IS NOT NULL
               AND o.status <> vn.vuonsen.fnb.modules.dishorder.DishOrderStatus.CANCELLED
-            GROUP BY o.user.id, i.dish.id
+            GROUP BY o.user.id, i.dish.id, o.status
             """)
     List<Object[]> monDaGoiTrongDonMonCua(@Param("userId") Long userId);
 
     @Query("""
-            SELECT b.user.id, d.dish.id, COUNT(DISTINCT b.id)
+            SELECT b.user.id, d.dish.id, b.status, COUNT(DISTINCT b.id)
             FROM BookingDish d JOIN d.booking b
             WHERE b.user.id = :userId
               AND b.status <> vn.vuonsen.fnb.modules.booking.BookingStatus.CANCELLED
-            GROUP BY b.user.id, d.dish.id
+            GROUP BY b.user.id, d.dish.id, b.status
             """)
     List<Object[]> monDaGoiTrongDonTiecCua(@Param("userId") Long userId);
 

@@ -33,7 +33,7 @@ public record GoiYCaNhanProperties(
         // Đơn đang chờ xác nhận chỉ tính một phần, vì khách có thể chưa chốt
         double trongSoDonCho,
 
-        // Một sảnh xem đi xem lại cộng vào hồ sơ nhẹ hơn một đơn đã đặt
+        // Một sảnh hay món xem đi xem lại cộng vào hồ sơ nhẹ hơn một đơn đã đặt
         double trongSoLuotXem,
         int soNgayLuotXem,
         int soLanXemToiThieu,
@@ -46,11 +46,13 @@ public record GoiYCaNhanProperties(
 
         int soSanh,
 
-        // Trọng số ba nhóm thuộc tính của món và tỉ lệ trộn riêng cho món
+        // Trọng số ba nhóm thuộc tính của món; tỉ lệ trộn, số láng giềng và độ đo riêng cho món
         double trongSoDanhMucMon,
         double trongSoChayMon,
         double trongSoTamGiaMon,
         double alphaMon,
+        int soLangGiengMon,
+        BoGoiYKhongGian.DoDo doDoMon,
         int soMon,
 
         // Dữ liệu của mọi khách được giữ trong bộ nhớ ngần ấy giây rồi mới đọc lại
@@ -67,5 +69,9 @@ public record GoiYCaNhanProperties(
 
     public BoGoiYKhongGian.CauHinh cauHinhSanh() {
         return new BoGoiYKhongGian.CauHinh(alpha, soLangGieng, doDo);
+    }
+
+    public BoGoiYKhongGian.CauHinh cauHinhMon() {
+        return new BoGoiYKhongGian.CauHinh(alphaMon, soLangGiengMon, doDoMon);
     }
 }

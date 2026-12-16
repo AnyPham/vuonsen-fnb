@@ -58,17 +58,30 @@ export default function GoiYTrangChu() {
     }
   };
 
+  // "A, B và C": phẩy giữa các ý, chữ "và" trước ý cuối
+  const noiCanCu = (phan) => {
+    const ds = phan.length > 1
+      ? phan.slice(0, -1).join(t('goiY.canCu.noi')) + t('goiY.canCu.va') + phan[phan.length - 1]
+      : phan[0];
+    return t('goiY.canCu.mo', { ds });
+  };
+
   const canCuSanh = () => {
     const c = goiY.khongGian.canCu;
     const phan = [];
     if (c.soTiec > 0) phan.push(t('goiY.canCu.soTiec', { n: c.soTiec }));
     if (c.soSanhDaXem > 0) phan.push(t('goiY.canCu.soSanhDaXem', { n: c.soSanhDaXem }));
     if (c.coSoThich) phan.push(t('goiY.canCu.soThich'));
-    // "A, B và C": phẩy giữa các ý, chữ "và" trước ý cuối
-    const ds = phan.length > 1
-      ? phan.slice(0, -1).join(t('goiY.canCu.noi')) + t('goiY.canCu.va') + phan[phan.length - 1]
-      : phan[0];
-    return t('goiY.canCu.mo', { ds });
+    return noiCanCu(phan);
+  };
+
+  const canCuMon = () => {
+    const c = goiY.monAn.canCu;
+    const phan = [];
+    if (c.soMonDaGoi > 0) phan.push(t('goiY.canCu.soMonDaGoi', { n: c.soMonDaGoi }));
+    if (c.soMonDaXem > 0) phan.push(t('goiY.canCu.soMonDaXem', { n: c.soMonDaXem }));
+    if (c.coSoThich) phan.push(t('goiY.canCu.soThich'));
+    return noiCanCu(phan) + (c.soMonDaGoi > 0 ? ' ' + t('goiY.monKhongLap') : '');
   };
 
   const sanhCaNhan = goiY.khongGian.kieu === 'CA_NHAN';
@@ -133,7 +146,7 @@ export default function GoiYTrangChu() {
             </h3>
             <p className="muted" style={{ marginBottom: 16 }}>
               {monCaNhan
-                ? t('goiY.monCanCu', { n: goiY.monAn.canCu.soMonDaGoi })
+                ? canCuMon()
                 : t('goiY.monMoTaNoiBat')}
             </p>
             <div className="grid grid-3">

@@ -177,7 +177,7 @@ public class LoiMoDauService {
         }
 
         return new LoiMoDauResponse(loiChao, true, sanh, List.of(), monMoi(), quanTam, monDaGoi(hoSo), monTuongTu(hoSo), List.of(
-                "Lần trước tôi đặt hết bao nhiêu?",
+                "Hủy tiệc có được hoàn cọc không?",
                 "Có ưu đãi nào đang áp dụng không?",
                 "Tôi muốn đổi sang sảnh khác"));
     }

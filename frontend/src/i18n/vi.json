@@ -355,7 +355,8 @@
     "depositPartial": "Đã nhận {{daDong}}, còn {{conLai}}",
     "depositNone": "Cần đóng {{phaiDong}} để giữ ngày",
     "pay": "Thanh toán đơn này",
-    "refund": "Tiền hoàn lại"
+    "refund": "Tiền hoàn lại",
+    "history": "Lịch sử xử lý"
   },
   "trackDish": {
     "title": "Đơn đặt món",
@@ -652,6 +653,8 @@
       "noi": ", ",
       "soTiec": "{{n}} tiệc bạn đã đặt",
       "soSanhDaXem": "{{n}} sảnh bạn xem nhiều lần",
+      "soMonDaGoi": "{{n}} món bạn đã gọi",
+      "soMonDaXem": "{{n}} món bạn xem nhiều lần",
       "soThich": "sở thích bạn khai trong hồ sơ",
       "va": " và "
     },
@@ -661,7 +664,7 @@
     "chay": "Món chay",
     "monCaNhan": "Món có thể bạn sẽ thích",
     "monNoiBat": "Món được gọi nhiều nhất",
-    "monCanCu": "Dựa trên {{n}} món bạn đã gọi và sở thích của bạn, không lặp lại món đã gọi.",
+    "monKhongLap": "Không lặp lại món bạn đã gọi.",
     "monMoTaNoiBat": "Những món khách gọi nhiều nhất tại Vườn Sen.",
     "moiKhaiSoThich": "Khai sở thích trong hồ sơ để nhận gợi ý riêng cho bạn.",
     "diToiHoSo": "Khai sở thích",
@@ -675,7 +678,8 @@
       "KHACH_GIONG": "{{n}} khách có hồ sơ giống bạn đã đặt sảnh này",
       "DA_XEM": "Bạn đã xem sảnh này {{n}} lần",
       "SO_TIEC": "Đã có {{n}} tiệc đặt sảnh này",
-      "HAY_GOI_CUNG": "Khách gọi {{ten}} cũng hay gọi món này",
+      "KHACH_GIONG_MON": "{{n}} khách có khẩu vị giống bạn đã gọi món này",
+      "DA_XEM_MON": "Bạn đã xem món này {{n}} lần",
       "CUNG_LOAI": "Cùng loại {{ten}} bạn hay gọi",
       "MON_CHAY": "Món chay hợp khẩu vị của bạn",
       "SO_LAN_GOI": "Có mặt trong {{n}} đơn"

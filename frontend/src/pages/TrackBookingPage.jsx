@@ -187,6 +187,21 @@ export default function TrackBookingPage() {
                 </tbody>
               </table>
 
+              {booking.lichSu?.length > 0 && (
+                <div style={{ marginTop: 20 }} data-test="result-history">
+                  <h3 style={{ fontSize: 16, marginBottom: 8 }}>{t('track.history')}</h3>
+                  <ul style={{ paddingLeft: 18, lineHeight: 1.8 }}>
+                    {booking.lichSu.map((ls, i) => (
+                      <li key={i}>
+                        <span className="muted">{dd.ngayGio(ls.thoiDiem)}</span>
+                        {' — '}<strong>{nhan(ls.nhan, ls.nhanEn)}</strong>
+                        {ls.ghiChu && <span className="muted"> · {ls.ghiChu}</span>}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
               {Number(booking.depositPaid) < Number(booking.totalAmount)
                 && booking.status !== 'CANCELLED' && (
                 <div style={{ marginTop: 20 }}>

@@ -22,12 +22,12 @@ const ADMIN_ITEMS = [
   { to: '/quan-tri/don-dat-mon', khoa: 'admin.dishOrders' },
   { to: '/quan-tri/thanh-toan', khoa: 'admin.payments' },
   { to: '/quan-tri/danh-gia', khoa: 'admin.reviews' },
-  { to: '/quan-tri/thuc-don', khoa: 'admin.menu' },
-  { to: '/quan-tri/goi-tiec', khoa: 'admin.packages' },
-  { to: '/quan-tri/khong-gian', khoa: 'admin.spaces' },
-  { to: '/quan-tri/ngay-le', khoa: 'admin.holidays' },
+  { to: '/quan-tri/thuc-don', khoa: 'admin.menu', chiQuanTri: true },
+  { to: '/quan-tri/goi-tiec', khoa: 'admin.packages', chiQuanTri: true },
+  { to: '/quan-tri/khong-gian', khoa: 'admin.spaces', chiQuanTri: true },
+  { to: '/quan-tri/ngay-le', khoa: 'admin.holidays', chiQuanTri: true },
   { to: '/quan-tri/lich-dat', khoa: 'admin.calendar' },
-  { to: '/quan-tri/tai-khoan', khoa: 'admin.users' },
+  { to: '/quan-tri/tai-khoan', khoa: 'admin.users', chiQuanTri: true },
 ];
 
 export default function Header() {
@@ -122,7 +122,8 @@ export default function Header() {
                   </button>
                   {adminOpen && (
                     <div className="dropdown-panel">
-                      {ADMIN_ITEMS.map((item) => (
+                      {/* Nhân viên không thấy các trang chỉ quản trị mới vào được (App.jsx cũng chặn ở tuyến đường) */}
+                      {ADMIN_ITEMS.filter((item) => !item.chiQuanTri || user?.role === 'ADMIN').map((item) => (
                         <NavLink key={item.to} to={item.to} onClick={close}>
                           {t(item.khoa)}
                         </NavLink>

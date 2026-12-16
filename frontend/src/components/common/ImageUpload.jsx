@@ -104,6 +104,16 @@ export default function ImageUpload({ value, onChange, label = 'Ảnh', id = 'an
         </div>
       </div>
 
+      <input
+        type="url"
+        value={value || ''}
+        onChange={(e) => onChange(e.target.value.trim())}
+        placeholder="Hoặc dán đường dẫn ảnh, ví dụ https://…"
+        aria-label={`${label}: dán đường dẫn ảnh`}
+        style={{ marginTop: 8 }}
+        data-test={`${id}-url`}
+      />
+
       {chuaCauHinh && (
         <div className="muted" style={{ fontSize: '0.82rem', marginTop: 6 }}>
           Chưa khai báo Cloudinary nên chưa tải ảnh lên được. Điền
