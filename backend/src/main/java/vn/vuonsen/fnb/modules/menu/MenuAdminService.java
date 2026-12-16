@@ -98,6 +98,9 @@ public class MenuAdminService {
         dish.setBestSeller(r.bestSeller() != null && r.bestSeller());
         dish.setAvailable(r.available() == null || r.available());
         dish.setSortOrder(r.sortOrder() == null ? 0 : r.sortOrder());
+        if (r.vegetarian() != null) {
+            dish.setVegetarian(r.vegetarian());
+        }
     }
 
     /*

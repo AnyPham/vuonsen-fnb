@@ -260,8 +260,9 @@ public class SystemContextBuilder {
                 - Giữ ngày cần đặt cọc %s%% tổng hóa đơn.
                 - Nhận tiệc từ %d đến %d khách.
                 - Tiệc thường báo trước %d ngày. Tiệc từ %d mâm trở lên báo trước %d ngày.
-                - Đặt tiệc trên website qua ba bước, không cần tài khoản: chọn ngày và số khách, \
-                chọn không gian và gói tiệc, điền thông tin liên hệ. Gửi xong có mã đơn để tra cứu.
+                - Đặt tiệc trên website qua ba bước: chọn ngày và số khách, \
+                chọn không gian và gói tiệc, điền thông tin liên hệ. Xem giá không cần tài khoản, \
+                riêng lúc gửi đơn thì phải đăng nhập. Gửi xong có mã đơn để tra cứu.
                 """.formatted(
                 booking.guestsPerTable(),
                 phanTram(booking.vatRate()),
@@ -315,7 +316,7 @@ public class SystemContextBuilder {
      */
     private String khoiDatMon() {
         return """
-                - Ngoài tiệc theo mâm, khách đặt được từng món lẻ ở trang /dat-mon, không cần tài khoản: \
+                - Ngoài tiệc theo mâm, khách đặt được từng món lẻ ở trang /dat-mon, gửi đơn cần đăng nhập: \
                 giao tận nhà, hoặc đặt trước rồi tới ăn tại chỗ.
                 - Giao tận nhà: phí giao %s một đơn, đơn từ %s trở lên miễn phí giao, đơn giao tối thiểu %s.
                 - Ăn tại chỗ: nhận từ %d đến %d khách, không tính phí giao. Đông hơn thì nên đặt tiệc theo gói.

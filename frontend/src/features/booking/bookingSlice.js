@@ -87,6 +87,12 @@ const bookingSlice = createSlice({
       const con = ds.filter((d) => d.dishId !== dishId);
       state.form.monTuChon = moi === 0 ? con : [...con, { dishId, soLuong: moi }];
     },
+    /* Lựa chọn hiện tại chưa đủ để báo giá thì bỏ bảng cũ, tránh hiện con số của lựa chọn trước. */
+    xoaBaoGia: (state) => {
+      state.quote = null;
+      state.quoteStatus = 'idle';
+      state.quoteError = null;
+    },
     goToStep: (state, action) => {
       state.step = Math.min(3, Math.max(1, action.payload));
     },
@@ -137,7 +143,7 @@ const bookingSlice = createSlice({
   },
 });
 
-export const { updateForm, doiSoPhanMon, goToStep, resetBooking } = bookingSlice.actions;
+export const { updateForm, doiSoPhanMon, goToStep, resetBooking, xoaBaoGia } = bookingSlice.actions;
 
 export const selectBooking = (state) => state.booking;
 

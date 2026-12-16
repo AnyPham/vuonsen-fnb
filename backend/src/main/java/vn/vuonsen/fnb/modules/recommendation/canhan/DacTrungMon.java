@@ -89,14 +89,39 @@ public final class DacTrungMon {
         return KHUNG.chuanHoa(vectorTho(m), trongSoNhom);
     }
 
-    /* Hồ sơ khẩu vị, cộng dồn từ các món đã gọi và sở thích tự khai. */
+    /* Hồ sơ khẩu vị, cộng dồn từ các món đã gọi, món xem nhiều lần và sở thích tự khai. */
     public static final class HoSo {
 
         private final double[] tho = new double[KHUNG.soChieu()];
+        /*
+         * Bản chỉ gồm món đã gọi và sở thích tự khai, không có lượt xem. Dùng để viết lý do:
+         * khách mới chỉ xem một món lẩu hai lần thì chưa được nói "cùng loại lẩu bạn hay gọi".
+         */
+        private final double[] thoDaKhai = new double[KHUNG.soChieu()];
         private double tongTrongSo;
 
-        /* Một món đã gọi, trọng số là số đơn có món đó: gọi lại nhiều lần thì nặng hơn. */
+        private void cong(int viTri, double giaTri) {
+            tho[viTri] += giaTri;
+            thoDaKhai[viTri] += giaTri;
+        }
+
+        /* Một món đã gọi, trọng số là tổng trọng số các đơn có món đó: gọi lại nhiều lần thì nặng hơn. */
         public void themMon(Mon m, double trongSo) {
+            if (m == null || trongSo <= 0) {
+                return;
+            }
+            double[] v = vectorTho(m);
+            for (int i = 0; i < v.length; i++) {
+                cong(i, v[i] * trongSo);
+            }
+            tongTrongSo += trongSo;
+        }
+
+        /*
+         * Một món khách xem đi xem lại: cộng chính vector của món đó với trọng số nhỏ.
+         * Xem chỉ nói khách quan tâm, chưa nói khách sẽ gọi, nên nhẹ hơn một đơn.
+         */
+        public void themLuotXem(Mon m, double trongSo) {
             if (m == null || trongSo <= 0) {
                 return;
             }
@@ -114,11 +139,11 @@ public final class DacTrungMon {
             }
             boolean coThem = false;
             if (st.anChay()) {
-                tho[CHAY.batDau()] += trongSo;
+                cong(CHAY.batDau(), trongSo);
                 coThem = true;
             }
             if (st.tamGia() != null) {
-                tho[TAM_GIA.batDau() + st.tamGia().ordinal()] += trongSo;
+                cong(TAM_GIA.batDau() + st.tamGia().ordinal(), trongSo);
                 coThem = true;
             }
             if (coThem) {
@@ -134,18 +159,19 @@ public final class DacTrungMon {
             return KHUNG.chuanHoa(tho, trongSoNhom);
         }
 
+        /* Danh mục khách gọi nhiều nhất, để viết lý do; null nếu chưa biết. */
         public String danhMucChinh() {
-            int i = KHUNG.viTriLonNhat(tho, DANH_MUC);
+            int i = KHUNG.viTriLonNhat(thoDaKhai, DANH_MUC);
             return i < 0 ? null : CAC_DANH_MUC.get(i);
         }
 
         /* Khách thiên về món chay khi phần chay lớn hơn phần mặn. */
         public boolean thichChay() {
-            return tho[CHAY.batDau()] > tho[CHAY.batDau() + 1];
+            return thoDaKhai[CHAY.batDau()] > thoDaKhai[CHAY.batDau() + 1];
         }
 
         public TamGia tamGiaChinh() {
-            int i = KHUNG.viTriLonNhat(tho, TAM_GIA);
+            int i = KHUNG.viTriLonNhat(thoDaKhai, TAM_GIA);
             return i < 0 ? null : TamGia.values()[i];
         }
     }

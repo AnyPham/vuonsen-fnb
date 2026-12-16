@@ -355,7 +355,8 @@
     "depositPartial": "{{daDong}} received, {{conLai}} outstanding",
     "depositNone": "{{phaiDong}} due to hold the date",
     "pay": "Pay for this booking",
-    "refund": "Refund"
+    "refund": "Refund",
+    "history": "Processing history"
   },
   "trackDish": {
     "title": "Food order",
@@ -652,6 +653,8 @@
       "noi": ", ",
       "soTiec": "{{n}} parties you booked",
       "soSanhDaXem": "{{n}} venues you viewed several times",
+      "soMonDaGoi": "{{n}} dishes you ordered",
+      "soMonDaXem": "{{n}} dishes you viewed several times",
       "soThich": "the preferences in your profile",
       "va": " and "
     },
@@ -661,7 +664,7 @@
     "chay": "Vegetarian",
     "monCaNhan": "Dishes you may like",
     "monNoiBat": "Most ordered dishes",
-    "monCanCu": "Based on {{n}} dishes you ordered and your preferences, without repeating them.",
+    "monKhongLap": "Dishes you already ordered are left out.",
     "monMoTaNoiBat": "The dishes our guests order most at Vuon Sen.",
     "moiKhaiSoThich": "Add your preferences to your profile to get suggestions made for you.",
     "diToiHoSo": "Add preferences",
@@ -675,7 +678,8 @@
       "KHACH_GIONG": "{{n}} guests with profiles like yours booked this venue",
       "DA_XEM": "You viewed this venue {{n}} times",
       "SO_TIEC": "{{n}} parties booked here",
-      "HAY_GOI_CUNG": "Guests who order {{ten}} often order this too",
+      "KHACH_GIONG_MON": "{{n}} guests with tastes like yours ordered this dish",
+      "DA_XEM_MON": "You viewed this dish {{n}} times",
       "CUNG_LOAI": "Same kind as the {{ten}} you often order",
       "MON_CHAY": "A vegetarian dish to suit your taste",
       "SO_LAN_GOI": "Included in {{n}} orders"

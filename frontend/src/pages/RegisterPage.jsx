@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { diaChiQuayLai } from '@/utils/quayLai';
 import {
   clearError, register, selectAuthStatus, selectUser, xacThucEmail,
 } from '@/features/auth/authSlice';
@@ -23,6 +24,7 @@ export default function RegisterPage() {
 
   const dispatch = useDispatch();
   const navigate = useNavigate();
+  const location = useLocation();
   const user = useSelector(selectUser);
   const status = useSelector(selectAuthStatus);
   const error = useSelector((state) => state.auth.error);
@@ -33,8 +35,11 @@ export default function RegisterPage() {
   }, [dispatch]);
 
   useEffect(() => {
-    if (user) navigate('/', { replace: true });
-  }, [user, navigate]);
+    if (!user) return;
+    const dangDo = diaChiQuayLai(location.search);
+    if (dangDo) navigate(dangDo, { replace: true, state: { quayLai: true } });
+    else navigate('/', { replace: true });
+  }, [user, navigate, location.search]);
 
   const set = (patch) => setForm((prev) => ({ ...prev, ...patch }));
 
@@ -196,7 +201,7 @@ export default function RegisterPage() {
             </form>
 
             <p className="muted center" style={{ marginTop: 18, fontSize: '0.9rem' }}>
-              {t('register.haveAccount')} <Link to="/dang-nhap">{t('register.login')}</Link>
+              {t('register.haveAccount')} <Link to={`/dang-nhap${diaChiQuayLai(location.search) ? location.search : ''}`}>{t('register.login')}</Link>
             </p>
           </div>
         </div>

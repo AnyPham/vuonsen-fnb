@@ -60,18 +60,10 @@ export function LanguageProvider({ children }) {
     document.documentElement.lang = lang;
 
     /*
-     * Đổi cả tiêu đề tab và thẻ mô tả.
-     *
-     * Hai thứ này nằm ở index.html nên không tự đổi theo React. Để nguyên thì khách xem
-     * bản tiếng Anh vẫn thấy tên tab tiếng Việt, mà đây cũng là dòng Google lấy làm tiêu
-     * đề kết quả tìm kiếm.
+     * Tiêu đề tab và thẻ mô tả do MetaTrang đặt theo từng trang và từng ngôn ngữ.
+     * Đặt thêm ở đây thì effect của provider chạy sau, ghi đè tiêu đề riêng của trang
+     * về tên chung mỗi lần tải trang hay đổi ngôn ngữ.
      */
-    const boDich = BANG_DICH[lang] || BANG_DICH[MAC_DINH];
-    if (boDich.site) {
-      document.title = boDich.site.title;
-      const the = document.querySelector('meta[name="description"]');
-      if (the) the.setAttribute('content', boDich.site.description);
-    }
   }, [lang]);
 
   const t = useCallback(

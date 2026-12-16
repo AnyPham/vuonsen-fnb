@@ -78,7 +78,7 @@ export default function ReviewsPage() {
           {average > 0 && (
             <p className="muted">
               {t('reviews.average')} <strong>{average.toFixed(1)}</strong>{' '}
-              {t('reviews.averageSuffix', { n: reviews.length })}
+              {t('reviews.averageSuffix', { n: phanTrang?.totalElements ?? reviews.length })}
             </p>
           )}
         </div>

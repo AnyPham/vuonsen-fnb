@@ -17,13 +17,15 @@ public record DishAdminResponse(
         boolean available,
         Integer sortOrder,
         Long categoryId,
-        String categoryName
+        String categoryName,
+        boolean vegetarian
 ) {
     public static DishAdminResponse from(Dish d) {
         return new DishAdminResponse(
                 d.getId(), d.getName(), d.getDescription(),
                 d.getPrice(), d.getPriceNote(), d.getImageUrl(),
                 d.isBestSeller(), d.isAvailable(), d.getSortOrder(),
-                d.getCategory().getId(), d.getCategory().getName());
+                d.getCategory().getId(), d.getCategory().getName(),
+                d.isVegetarian());
     }
 }

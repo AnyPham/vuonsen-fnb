@@ -4,6 +4,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { clearError, login, selectAuthStatus, selectUser } from '@/features/auth/authSlice';
 import { ErrorBlock } from '@/components/common/StateBlock';
 import { useI18n } from '@/i18n';
+import { diaChiQuayLai } from '@/utils/quayLai';
 
 export default function LoginPage() {
   const [form, setForm] = useState({ email: '', password: '' });
@@ -19,10 +20,13 @@ export default function LoginPage() {
     dispatch(clearError());
   }, [dispatch]);
 
-  // Đăng nhập xong thì quay lại đúng trang người dùng định vào
+  // Đăng nhập xong thì quay lại đúng trang người dùng định vào, hoặc đúng chỗ đang dở ở bước gửi đơn
   useEffect(() => {
-    if (user) navigate(location.state?.from || '/', { replace: true });
-  }, [user, navigate, location.state]);
+    if (!user) return;
+    const dangDo = diaChiQuayLai(location.search);
+    if (dangDo) navigate(dangDo, { replace: true, state: { quayLai: true } });
+    else navigate(location.state?.from || '/', { replace: true });
+  }, [user, navigate, location.state, location.search]);
 
   const handleSubmit = (event) => {
     event.preventDefault();
@@ -79,7 +83,7 @@ export default function LoginPage() {
             </p>
 
             <p className="muted center" style={{ marginTop: 8, fontSize: '0.9rem' }}>
-              {t('login.noAccount')} <Link to="/dang-ky">{t('login.register')}</Link>
+              {t('login.noAccount')} <Link to={`/dang-ky${diaChiQuayLai(location.search) ? location.search : ''}`}>{t('login.register')}</Link>
             </p>
           </div>
         </div>

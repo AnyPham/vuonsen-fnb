@@ -8,6 +8,8 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
+import vn.vuonsen.fnb.modules.menu.Dish;
+import vn.vuonsen.fnb.modules.menu.DishRepository;
 import vn.vuonsen.fnb.modules.user.Role;
 import vn.vuonsen.fnb.modules.user.User;
 import vn.vuonsen.fnb.modules.user.UserRepository;
@@ -28,6 +30,8 @@ class GoiYCaNhanApiTest {
     private MockMvc mockMvc;
     @Autowired
     private UserRepository userRepository;
+    @Autowired
+    private DishRepository dishRepository;
     @Autowired
     private GoiYCaNhanService goiYService;
 
@@ -86,6 +90,29 @@ class GoiYCaNhanApiTest {
         mockMvc.perform(get("/api/v1/recommendations/ca-nhan").with(user(khach)))
                 .andExpect(jsonPath("$.khongGian.kieu").value("CA_NHAN"))
                 .andExpect(jsonPath("$.khongGian.canCu.coSoThich").value(true));
+    }
+
+    @Test
+    @DisplayName("Mở trang chi tiết một món hai lần thì phần món trên trang chủ chuyển sang gợi ý riêng")
+    void xemChiTietMonHaiLanThanhHoSo() throws Exception {
+        AppUserDetails khach = new AppUserDetails(userRepository.save(User.builder()
+                .fullName("Khách thử xem món")
+                .email("xemmon." + System.nanoTime() + "@example.com")
+                .passwordHash("khong-dang-nhap-duoc")
+                .role(Role.CUSTOMER)
+                .enabled(true)
+                .build()));
+        String slug = dishRepository.findAll().stream().filter(Dish::isAvailable)
+                .findFirst().orElseThrow().getSlug();
+
+        mockMvc.perform(get("/api/v1/menu/dishes/" + slug).with(user(khach))).andExpect(status().isOk());
+        mockMvc.perform(get("/api/v1/recommendations/ca-nhan").with(user(khach)))
+                .andExpect(jsonPath("$.monAn.kieu").value("NOI_BAT"));
+
+        mockMvc.perform(get("/api/v1/menu/dishes/" + slug).with(user(khach))).andExpect(status().isOk());
+        mockMvc.perform(get("/api/v1/recommendations/ca-nhan").with(user(khach)))
+                .andExpect(jsonPath("$.monAn.kieu").value("CA_NHAN"))
+                .andExpect(jsonPath("$.monAn.canCu.soMonDaXem").value(1));
     }
 
     @Test

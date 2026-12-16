@@ -17,6 +17,14 @@ public record DishRequest(
         @Size(max = 500) String imageUrl,
         Boolean bestSeller,
         Boolean available,
-        Integer sortOrder
+        Integer sortOrder,
+        // Dấu món chay do quản trị tích tay; bỏ trống khi sửa thì giữ nguyên giá trị cũ
+        Boolean vegetarian
 ) {
+    public DishRequest(Long categoryId, String name, String description, BigDecimal price,
+                       String priceNote, String imageUrl, Boolean bestSeller, Boolean available,
+                       Integer sortOrder) {
+        this(categoryId, name, description, price, priceNote, imageUrl, bestSeller, available,
+                sortOrder, null);
+    }
 }

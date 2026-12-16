@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import {
   fetchOptions,
   fetchQuote,
@@ -8,7 +8,7 @@ import {
   resetBooking,
   selectBooking,
   submitBooking,
-  updateForm, doiSoPhanMon,
+  updateForm, doiSoPhanMon, xoaBaoGia,
 } from '@/features/booking/bookingSlice';
 import { fetchPackages, fetchSpaces, selectPackages, selectSpaces } from '@/features/catalog/catalogSlice';
 import { selectUser } from '@/features/auth/authSlice';
@@ -93,6 +93,7 @@ export default function BookingPage() {
   const nguoiDung = useSelector(selectUser);
   const spaces = useSelector(selectSpaces);
   const [thamSo] = useSearchParams();
+  const { key: lanDieuHuong, state: trangThaiDieuHuong } = useLocation();
   const { t } = useI18n();
 
   /*
@@ -111,25 +112,59 @@ export default function BookingPage() {
   }, [dispatch]);
 
   /*
-   * Vào từ trang chi tiết một không gian thì chọn sẵn đúng không gian đó.
+   * Vào từ một nút có kèm lựa chọn thì điền sẵn lựa chọn đó và đưa về bước 1:
+   *   ?khong-gian=<slug>  nút "Đặt giữ chỗ" ở trang chi tiết không gian
+   *   ?khongGian=<id>     nút "Đặt lại" của trợ lý
+   *   ?ngay=yyyy-MM-dd    nút "Đặt tiệc dịp này" ở trang ưu đãi
    *
-   * Địa chỉ có dạng /dat-tiec?khong-gian=<slug>. Chỉ chọn khi khách chưa tự chọn gì, để thao tác
-   * của khách không bị ghi đè lúc danh sách không gian tải xong.
+   * Mỗi địa chỉ chỉ áp một lần. Form giữ dữ liệu khi khách chuyển trang, nên không thể chỉ
+   * điền khi ô còn trống: khách đã thử báo giá rồi mới bấm nút sẽ không thấy ngày hay sảnh
+   * vừa chọn. Áp một lần cũng giữ được thao tác của khách sau đó, kể cả khi danh sách
+   * không gian tải xong muộn.
    */
+  const thamSoDaAp = useRef('');
   useEffect(() => {
+    /* Mỗi lần bấm nút sinh một lần điều hướng mới (khóa riêng), kể cả khi trùng địa chỉ cũ. */
+    const khoa = `${lanDieuHuong}|${thamSo.toString()}`;
+    if (!thamSo.toString() || thamSoDaAp.current === khoa) return;
+    /* Vừa đăng nhập xong quay về chỗ đang dở thì giữ nguyên bước và các ô khách đã chọn. */
+    if (trangThaiDieuHuong?.quayLai) {
+      thamSoDaAp.current = khoa;
+      return;
+    }
     const slug = thamSo.get('khong-gian');
+    const maSo = thamSo.get('khongGian');
+    const ngay = thamSo.get('ngay');
     const danhSach = spaces.items || [];
-    if (!slug || form.spaceId || danhSach.length === 0) return;
-    const khongGian = danhSach.find((kg) => kg.slug === slug);
-    if (khongGian) dispatch(updateForm({ spaceId: khongGian.id }));
-  }, [dispatch, thamSo, spaces.items, form.spaceId]);
+    if ((slug || maSo) && danhSach.length === 0) return; // chờ danh sách không gian
+    const patch = {};
+    if (ngay && /^\d{4}-\d{2}-\d{2}$/.test(ngay)) patch.eventDate = ngay;
+    if (slug || maSo) {
+      const khongGian = danhSach.find((kg) => (slug ? kg.slug === slug : String(kg.id) === maSo));
+      /* Chọn sảnh từ nút bên ngoài là bắt đầu một tiệc mới: bỏ gói và món tự chọn của lần thử trước. */
+      if (khongGian) {
+        Object.assign(patch, { spaceId: khongGian.id, packageId: null, noPackage: false, tuChonMon: false, monTuChon: [] });
+      }
+    }
+    thamSoDaAp.current = khoa;
+    if (Object.keys(patch).length > 0) {
+      dispatch(updateForm(patch));
+      dispatch(goToStep(1));
+    }
+  }, [dispatch, thamSo, lanDieuHuong, trangThaiDieuHuong, spaces.items]);
 
   // Đổi số khách, không gian, gói tiệc hay ngày thì hỏi lại giá từ server
   useEffect(() => {
     const { spaceId, packageId, noPackage, guestCount, eventDate, tuChonMon, monTuChon } = form;
-    if (!spaceId || !guestCount || (!packageId && !noPackage)) return;
+    if (!spaceId || !guestCount || (!packageId && !noPackage)) {
+      dispatch(xoaBaoGia());
+      return undefined;
+    }
     /* Đã bật tự chọn món mà chưa chọn gì thì chưa có gì để báo giá. */
-    if (tuChonMon && (monTuChon || []).length === 0) return;
+    if (tuChonMon && (monTuChon || []).length === 0) {
+      dispatch(xoaBaoGia());
+      return undefined;
+    }
     const timer = setTimeout(() => {
       dispatch(fetchQuote({
         spaceId,
@@ -168,7 +203,17 @@ export default function BookingPage() {
     return () => { conHieuLuc = false; };
   }, [form.eventDate]);
 
-  const set = (patch) => dispatch(updateForm(patch));
+  const set = (patch) => {
+    /*
+     * Số khách vượt mức tự chọn món thì bỏ luôn lựa chọn tự chọn: ô đó đã bị ẩn, giữ lại thì
+     * bảng tạm tính gọi báo giá theo món tự chọn và nhận về lỗi quá số khách.
+     */
+    if (patch.guestCount !== undefined && form.tuChonMon && Number(patch.guestCount) > KHACH_TOI_DA_TU_CHON) {
+      dispatch(updateForm({ ...patch, tuChonMon: false, monTuChon: [], noPackage: false }));
+      return;
+    }
+    dispatch(updateForm(patch));
+  };
 
   // Khách đã đăng nhập thì khỏi gõ lại tên, số điện thoại và email
   useTuDienThongTinKhach(form, set);
@@ -457,7 +502,7 @@ function StepChoices({ form, set, spaces, packages, errors, slotHours, fullDayHo
                 key={pkg.id}
                 type="button"
                 className={`pick ${form.packageId === pkg.id ? 'sel' : ''}`}
-                onClick={() => set({ packageId: pkg.id, noPackage: false })}
+                onClick={() => set({ packageId: pkg.id, noPackage: false, tuChonMon: false, monTuChon: [] })}
                 data-test="package-pick"
                 disabled={!fits}
                 title={fits ? '' : t('booking.packageTooLong', { gio: pkg.hoursIncluded })}

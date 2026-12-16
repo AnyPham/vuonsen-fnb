@@ -111,7 +111,7 @@ app:
 
   # Goi y thong minh tren trang chu, theo ho so khach. Giai thich tung tham so o
   # GoiYCaNhanProperties; cac gia tri duoi day da chay qua danh gia ngoai tuyen
-  # DanhGiaGoiYKhongGianTest.
+  # DanhGiaGoiYKhongGianTest (sanh) va DanhGiaGoiYMonTest (mon).
   goi-y-ca-nhan:
     trong-so-loai-tiec: 0.40      # bon nhom thuoc tinh cua sanh, tong bang 1
     trong-so-so-khach: 0.30
@@ -130,7 +130,9 @@ app:
     trong-so-danh-muc-mon: 0.5
     trong-so-chay-mon: 0.25
     trong-so-tam-gia-mon: 0.25
-    alpha-mon: 0.5
+    alpha-mon: 0.5                # mon cung so khach voi khach nhu sanh
+    so-lang-gieng-mon: 30
+    do-do-mon: COSINE
     so-mon: 3
     giay-lam-moi: 60
 

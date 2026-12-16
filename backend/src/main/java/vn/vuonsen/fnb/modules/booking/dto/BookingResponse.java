@@ -1,10 +1,12 @@
 package vn.vuonsen.fnb.modules.booking.dto;
 
 import vn.vuonsen.fnb.modules.booking.Booking;
+import vn.vuonsen.fnb.modules.booking.BookingStatusHistory;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.List;
 
 public record BookingResponse(
         Long id,
@@ -48,9 +50,16 @@ public record BookingResponse(
         BigDecimal refundAmount,
         String refundNote,
 
-        LocalDateTime createdAt
+        LocalDateTime createdAt,
+
+        // Các lần đổi trạng thái, chỉ điền khi tra cứu theo mã đơn
+        List<LichSuTrangThaiResponse> lichSu
 ) {
     public static BookingResponse from(Booking b) {
+        return from(b, List.of());
+    }
+
+    public static BookingResponse from(Booking b, List<BookingStatusHistory> lichSu) {
         return new BookingResponse(
                 b.getId(), b.getCode(),
                 b.getEventType().name(), b.getEventType().getLabel(), b.getEventType().getLabelEn(),
@@ -67,6 +76,7 @@ public record BookingResponse(
                 b.getStatus().name(), b.getStatus().getLabel(), b.getStatus().getLabelEn(),
                 b.getDepositAmount(), b.getDepositPaid(), b.getDepositPaidAt(), b.getDepositMethod(),
                 b.getRefundRate(), b.getRefundAmount(), b.getRefundNote(),
-                b.getCreatedAt());
+                b.getCreatedAt(),
+                lichSu.stream().map(LichSuTrangThaiResponse::from).toList());
     }
 }

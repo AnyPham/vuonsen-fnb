@@ -209,7 +209,7 @@ public class BookingService {
     // Tra cứu bằng mã đơn, dành cho khách không có tài khoản
     public BookingResponse getByCode(String code) {
         return bookingRepository.findByCode(code)
-                .map(BookingResponse::from)
+                .map(b -> BookingResponse.from(b, historyRepository.findByBookingIdOrderByCreatedAtAsc(b.getId())))
                 .orElseThrow(() -> ResourceNotFoundException.of("đơn đặt tiệc", code));
     }
 
