@@ -41,14 +41,18 @@ logs/
 
 # --- Tai lieu: khong day len kho ma nguon ---
 # Kho nay chi chua ma nguon de ca nhom chay bo kiem thu. Bao cao, slide, tieu luan
-# va cac tai lieu khac trao doi qua Google Drive, khong theo doi bang git.
+# va cac tai lieu khac nam o repo rieng vuonsen-fnb-tai-lieu.
 doc/
 ~$*
 
-# --- Bo sinh tai lieu: khong lien quan toi viec chay kiem thu ---
+# --- Bo sinh tai lieu: nam o repo vuonsen-fnb-tai-lieu ---
 cong-cu/bao-cao/
 cong-cu/tieu-luan/
 cong-cu/yeu-cau/
+cong-cu/nhat-ky/
+cong-cu/dac-ta/
+cong-cu/nghien-cuu/
+cong-cu/video-trinh-bay/
 
 # Anh goc tai ve, da dua len Cloudinary nen khong day vao kho ma nguon
 anh-tai-ve/
